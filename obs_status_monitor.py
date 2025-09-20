@@ -69,7 +69,7 @@ overlay = OBSOverlay()
 
 def script_description():
     """Provides a description of the script for the OBS UI."""
-    return "Displays an on-screen overlay showing the current recording state (RECORDING, PAUSED, STOPPED)."
+    return "Displays a 'PAUSED' overlay when recording is paused."
 
 def script_load(settings):
     """Called when the script is loaded."""
