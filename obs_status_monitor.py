@@ -18,10 +18,8 @@ class OBSOverlay:
         # self.root.attributes('-transparentcolor', 'black')
         self.root.config(bg='black')
 
-        self.label = tk.Label(self.root, text="", font=("Arial", 16, "bold"))
+        self.label = tk.Label(self.root, text="", font=("Arial", 48, "bold"))
         self.label.pack(padx=10, pady=5)
-
-        self.root.geometry("+100+100")
         self.running = True
 
         self.update_display()
@@ -32,12 +30,20 @@ class OBSOverlay:
             is_recording = obs.obs_frontend_recording_active()
             is_paused = obs.obs_frontend_recording_paused()
 
-            if is_recording and is_paused:
-                self.label.config(text="PAUSED", bg="orange", fg="black")
-            elif is_recording:
-                self.label.config(text="RECORDING", bg="red", fg="white")
+            if is_recording and not is_paused:
+                self.root.withdraw()
             else:
-                self.label.config(text="STOPPED", bg="gray", fg="white")
+                if is_recording and is_paused:
+                    self.label.config(text="PAUSED", bg="red", fg="white")
+                else:  # Not recording, so stopped
+                    self.label.config(text="STOPPED", bg="red", fg="white")
+
+                self.root.update_idletasks()
+                screen_width = self.root.winfo_screenwidth()
+                window_width = self.root.winfo_reqwidth()
+                x = (screen_width // 2) - (window_width // 2)
+                self.root.geometry(f"+{x}+20")
+                self.root.deiconify()
 
             self.root.after(500, self.update_display)
 
