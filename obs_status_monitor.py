@@ -1,62 +1,70 @@
 import obspython as obs
+import tkinter as tk
+import threading
 
-# --- Globals to store state ---
-previous_streaming_state = False
-previous_recording_state = False
-previous_paused_state = False
+# --- Tkinter Overlay Class ---
+class OBSOverlay:
+    def __init__(self):
+        self.root = None
+        self.thread = None
+        self.running = False
+        self.label = None
+
+    def create_overlay(self):
+        self.root = tk.Tk()
+        self.root.attributes('-topmost', True)
+        self.root.overrideredirect(True)
+        # The '-transparentcolor' attribute is Windows-specific and causes errors on Linux.
+        # self.root.attributes('-transparentcolor', 'black')
+        self.root.config(bg='black')
+
+        self.label = tk.Label(self.root, text="", font=("Arial", 16, "bold"))
+        self.label.pack(padx=10, pady=5)
+
+        self.root.geometry("+100+100")
+        self.running = True
+
+        self.update_display()
+        self.root.mainloop()
+
+    def update_display(self):
+        if self.running and self.root:
+            is_recording = obs.obs_frontend_recording_active()
+            is_paused = obs.obs_frontend_recording_paused()
+
+            if is_recording and is_paused:
+                self.label.config(text="PAUSED", bg="orange", fg="black")
+            elif is_recording:
+                self.label.config(text="RECORDING", bg="red", fg="white")
+            else:
+                self.label.config(text="STOPPED", bg="gray", fg="white")
+
+            self.root.after(500, self.update_display)
+
+    def show(self):
+        if self.thread is None or not self.thread.is_alive():
+            self.thread = threading.Thread(target=self.create_overlay)
+            self.thread.daemon = True
+            self.thread.start()
+
+    def hide(self):
+        self.running = False
+        if self.root:
+            self.root.quit()
+
+# --- Global overlay instance ---
+overlay = OBSOverlay()
 
 def script_description():
     """Provides a description of the script for the OBS UI."""
-    return "Monitors and logs OBS recording and streaming state changes to the script log."
+    return "Displays an on-screen overlay showing the current recording state (RECORDING, PAUSED, STOPPED)."
 
 def script_load(settings):
     """Called when the script is loaded."""
-    global previous_streaming_state, previous_recording_state, previous_paused_state
-    
-    print("OBS Status Monitor: Script loaded.")
-    
-    # Get and print initial state
-    is_streaming = obs.obs_frontend_streaming_active()
-    is_recording = obs.obs_frontend_recording_active()
-    is_paused = obs.obs_frontend_recording_paused()
-    
-    print("Initial OBS State:")
-    print(f"  Streaming: {is_streaming}")
-    print(f"  Recording: {is_recording}")
-    print(f"  Paused:    {is_paused}")
-
-    # Store initial state
-    previous_streaming_state = is_streaming
-    previous_recording_state = is_recording
-    previous_paused_state = is_paused
-
-    # Poll for changes every 500ms
-    obs.timer_add(check_and_print_state_changes, 500)
+    print("OBS Status Overlay: Script loaded.")
+    overlay.show()
 
 def script_unload():
     """Called when the script is unloaded."""
-    obs.timer_remove(check_and_print_state_changes)
-    print("OBS Status Monitor: Script unloaded and timer removed.")
-
-def check_and_print_state_changes():
-    """Checks the current OBS state and prints if it has changed."""
-    global previous_streaming_state, previous_recording_state, previous_paused_state
-
-    is_streaming = obs.obs_frontend_streaming_active()
-    is_recording = obs.obs_frontend_recording_active()
-    is_paused = obs.obs_frontend_recording_paused()
-
-    # Check if any state has changed
-    if (is_streaming != previous_streaming_state or
-        is_recording != previous_recording_state or
-        is_paused != previous_paused_state):
-        
-        print("\nOBS state changed:")
-        print(f"  Streaming: {is_streaming} (was {previous_streaming_state})")
-        print(f"  Recording: {is_recording} (was {previous_recording_state})")
-        print(f"  Paused:    {is_paused} (was {previous_paused_state})")
-
-        # Update stored state
-        previous_streaming_state = is_streaming
-        previous_recording_state = is_recording
-        previous_paused_state = is_paused
+    overlay.hide()
+    print("OBS Status Overlay: Script unloaded.")
