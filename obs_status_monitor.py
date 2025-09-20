@@ -14,6 +14,14 @@ class OBSOverlay:
         self.root = tk.Tk()
         self.root.attributes('-topmost', True)
         self.root.overrideredirect(True)
+
+        # For Linux, wait for the window to be visible before setting alpha
+        self.root.wait_visibility(self.root)
+        self.root.attributes('-alpha', 0.7)
+
+        # Attempt to make the window click-through (behavior may depend on window manager)
+        self.root.attributes('-type', 'splash')
+
         # The '-transparentcolor' attribute is Windows-specific and causes errors on Linux.
         # self.root.attributes('-transparentcolor', 'black')
         self.root.config(bg='black')
